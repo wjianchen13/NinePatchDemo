@@ -24,5 +24,13 @@
         android:text="加载远程的.9图片"
         android:onClick="onTest1"/>
 
+    <Button
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:gravity="center"
+        android:text="列表加载远程的.9图片"
+        android:onClick="onTest2"/>
+
 
 </LinearLayout>
