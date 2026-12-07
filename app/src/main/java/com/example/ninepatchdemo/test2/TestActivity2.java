@@ -5,6 +5,8 @@ import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.ninepatchdemo.R;
 
@@ -26,6 +28,9 @@ public class TestActivity2 extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_test2);
+        RecyclerView recyclerView = findViewById(R.id.recycler_bubbles); // 获取测试列表
+        recyclerView.setLayoutManager(new LinearLayoutManager(this)); // 使用纵向列表展示消息
+        recyclerView.setAdapter(new BubbleTestAdapter(mUrl)); // 添加 20 条共用气泡 URL 的测试消息
 
 
     }
