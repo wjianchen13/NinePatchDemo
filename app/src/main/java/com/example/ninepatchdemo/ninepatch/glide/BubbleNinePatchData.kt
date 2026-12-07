@@ -1,6 +1,7 @@
 package com.example.ninepatchdemo.ninepatch.glide
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.drawable.NinePatchDrawable
 import android.view.View
 import java.lang.ref.WeakReference
@@ -18,9 +19,9 @@ internal class BubbleNinePatchData(
      */
     val drawable: NinePatchDrawable,
     /**
-     * 交给 Glide 的 Bitmap 内存估算值。
+     * 与默认及并发 Drawable 共用、由 Glide 资源管理的最终 Bitmap。
      */
-    val bitmapSizeBytes: Int
+    val bitmap: Bitmap
 ) {
 
     /**
