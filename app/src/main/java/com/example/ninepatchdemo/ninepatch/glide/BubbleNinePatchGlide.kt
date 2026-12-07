@@ -117,11 +117,10 @@ object BubbleNinePatchGlide {
     private fun registerDecoder(context: Context) {
         if (decoderRegistered)
             return
-        val glide = Glide.get(context) // 复用本进程 Glide 实例及其 BitmapPool
-        glide.registry.append(
+        Glide.get(context).registry.append(
             InputStream::class.java,
             BubbleNinePatchData::class.java,
-            BubbleNinePatchDecoder(context, glide.bitmapPool)
+            BubbleNinePatchDecoder(context)
         ) // 输入流既可来自网络，也可来自 Glide 原始数据磁盘缓存
         decoderRegistered = true // 入口限定主线程，因此无需跨线程重复注册
     }

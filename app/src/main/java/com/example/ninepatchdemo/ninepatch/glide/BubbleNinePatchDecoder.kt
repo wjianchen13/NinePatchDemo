@@ -7,21 +7,15 @@ import android.util.DisplayMetrics
 import com.bumptech.glide.load.Options
 import com.bumptech.glide.load.ResourceDecoder
 import com.bumptech.glide.load.engine.Resource
-import com.bumptech.glide.load.engine.bitmap_recycle.BitmapPool
 import com.example.ninepatchdemo.ninepatch.parser.YbckwImageeBitmapFoUooxhurmattTypeKinddXomxbz
+import com.example.ninepatchdemo.ninepatch.parser.YwrlmNinePatZeipxxchChunkCfwhcry
 import java.io.IOException
 import java.io.InputStream
 
 /**
  * 在 Glide 解码线程解析原始 .9 图片并创建 Drawable。
  */
-internal class BubbleNinePatchDecoder(
-    context: Context,
-    /**
-     * 在资源不再使用且被淘汰后接收最终 Bitmap 的 Glide 内存池。
-     */
-    private val bitmapPool: BitmapPool
-) : ResourceDecoder<InputStream, BubbleNinePatchData> {
+internal class BubbleNinePatchDecoder(context: Context) : ResourceDecoder<InputStream, BubbleNinePatchData> {
 
     /**
      * 使用应用上下文，避免解码器持有 Activity。
@@ -44,20 +38,38 @@ internal class BubbleNinePatchDecoder(
         }
         val sourceBitmap = BitmapFactory.decodeStream(source, null, bitmapOptions) ?: return null // 与现有气泡业务一样先解码源 Bitmap
         var handedOff = false
-        var outputBitmap: Bitmap? = null
+        var rawNinePatch = false
         try {
-            val result = YbckwImageeBitmapFoUooxhurmattTypeKinddXomxbz.createNinePatchWithBitmap(appContext.resources, sourceBitmap, null) // 与旧入口共用 .9 解析逻辑并取得最终 Bitmap
-            outputBitmap = result.first // 最终 Bitmap 可能是裁剪或缩放后创建的新图
-            val resource = BubbleNinePatchResource(BubbleNinePatchData(appContext, result.second, result.first), bitmapPool) // 资源同时持有 Drawable 与其实际 Bitmap
-            handedOff = true // 从此只允许 Glide 资源在适当时机释放最终 Bitmap
+            rawNinePatch = YbckwImageeBitmapFoUooxhurmattTypeKinddXomxbz.wyzxafDetermineFidoywBitmapType(sourceBitmap) ==
+                YbckwImageeBitmapFoUooxhurmattTypeKinddXomxbz.IMAGEE_RAW_FORMATT_NINE_PATCH_KINDD // 判断源 Bitmap 是否会被原有解析器裁剪
+            val drawable = YwrlmNinePatZeipxxchChunkCfwhcry.create9PatchDrawable(appContext, sourceBitmap, null)
+                ?: throw IOException("Unable to create nine-patch drawable") // 使用现有气泡业务调用的 Bitmap 重载
+            val estimatedSize = estimateBitmapBytes(sourceBitmap, drawable.intrinsicWidth, drawable.intrinsicHeight, rawNinePatch) // 原入口不暴露处理后的 Bitmap，近似估算内存占用
+            val resource = BubbleNinePatchResource(BubbleNinePatchData(appContext, drawable, estimatedSize))
+            handedOff = true // Drawable 持有的 Bitmap 交给 Glide 资源管理
             return resource
         } catch (exception: RuntimeException) {
             throw IOException("Unable to decode nine-patch image", exception)
         } finally {
-            if (!handedOff && outputBitmap != null && outputBitmap !== sourceBitmap)
-                outputBitmap.recycle() // 失败时释放尚未交给 Glide 的结果
-            if (!handedOff || outputBitmap !== sourceBitmap)
-                sourceBitmap.recycle() // 失败或最终图与源图不同时释放未被使用的源 Bitmap
+            if (!handedOff || rawNinePatch)
+                sourceBitmap.recycle() // 失败时或原始 .9 已裁剪成新 Bitmap 后，源图不再被 Drawable 持有
         }
+    }
+
+    /**
+     * 现有 Drawable 创建入口不返回最终 Bitmap，使用图像尺寸近似估算缓存占用。
+     */
+    private fun estimateBitmapBytes(source: Bitmap, width: Int, height: Int, rawNinePatch: Boolean): Int {
+        val sourceBytes = source.allocationByteCount // 未裁剪的图片直接使用源 Bitmap 的实际字节数
+        if (!rawNinePatch || width <= 0 || height <= 0)
+            return sourceBytes
+        val pixels = width.toLong() * height.toLong() // 原始 .9 处理后使用目标密度对应的图片尺寸
+        val bytesPerPixel = when (source.config) {
+            Bitmap.Config.RGBA_F16 -> 8L // 宽色域 Bitmap 按每像素八字节估算
+            else -> 4L // 其他格式至少按每像素四字节估算
+        }
+        if (pixels > Int.MAX_VALUE.toLong() / bytesPerPixel)
+            return Int.MAX_VALUE // 避免计算结果溢出导致 Glide 低估内存
+        return maxOf(sourceBytes, (pixels * bytesPerPixel).toInt()) // 至少计入源图大小，实际分配仍可能有差异
     }
 }
