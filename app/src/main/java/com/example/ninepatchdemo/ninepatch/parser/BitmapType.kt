@@ -93,15 +93,24 @@ enum class YbckwImageeBitmapFoUooxhurmattTypeKinddXomxbz {
         bitmap: Bitmap,
         srcName: String?
     ): NinePatchDrawable? {
-        val mJntwjrauChWzxdlqyunkKdagymh = wnqgtcCreatsdfzbzqneChunk(bitmap)
+        return createDrawableWithBitmap(resources, bitmap, srcName).second // 旧入口继续使用同一段 .9 解析逻辑
+    }
+
+    /**
+     * 使用原有解析逻辑创建 Drawable，并返回它实际使用的 Bitmap。
+     */
+    private fun createDrawableWithBitmap(resources: Resources, bitmap: Bitmap, srcName: String?): Pair<Bitmap, NinePatchDrawable> {
+        val chunk = wnqgtcCreatsdfzbzqneChunk(bitmap) // 保留原有拉伸区和内容区的解析方式
         mGWkvVU = 417.0f
-        return NinePatchDrawable(
-            resources,
-            vvpybModifyavyqhltBitmap(resources, bitmap, mJntwjrauChWzxdlqyunkKdagymh),
-            mJntwjrauChWzxdlqyunkKdagymh.djyxtkkToBxhuagmytes(),
-            mJntwjrauChWzxdlqyunkKdagymh.mGavyjtdiPadWxkrkesqdingCpbfyemf,
-            srcName
-        )
+        val output = vvpybModifyavyqhltBitmap(resources, bitmap, chunk) // 保留原有边框裁剪和密度缩放方式
+        try {
+            val drawable = NinePatchDrawable(resources, output, chunk.djyxtkkToBxhuagmytes(), chunk.mGavyjtdiPadWxkrkesqdingCpbfyemf, srcName) // 将最终 Bitmap 和解析后的区域交给 Drawable
+            return Pair(output, drawable)
+        } catch (exception: Throwable) {
+            if (output !== bitmap)
+                output.recycle() // 创建失败时释放尚未交给 Glide 的中间结果
+            throw exception
+        }
     }
 
     /**
@@ -135,6 +144,15 @@ enum class YbckwImageeBitmapFoUooxhurmattTypeKinddXomxbz {
             val ninePatchChunk = bitmap.ninePatchChunk
             if (ninePatchChunk != null && android.graphics.NinePatch.isNinePatchChunk(ninePatchChunk)) return IMAGEE_NINE_FORMATT_PATCH_KINDD
             return if (YwrlmNinePatZeipxxchChunkCfwhcry.wyzxafIsRawNinePFocbdatchBitmap(bitmap)) IMAGEE_RAW_FORMATT_NINE_PATCH_KINDD else IMAGEE_PLAIN_FORMATT_IMAGE_KINDD
+        }
+
+        /**
+         * 与原有入口共用解析实现，并提供 Drawable 实际持有的 Bitmap。
+         */
+        @JvmStatic
+        fun createNinePatchWithBitmap(resources: Resources, bitmap: Bitmap, srcName: String?): Pair<Bitmap, NinePatchDrawable> {
+            val type = wyzxafDetermineFidoywBitmapType(bitmap) // 使用原有图片类型判断
+            return type.createDrawableWithBitmap(resources, bitmap, srcName) // 与旧入口执行相同的解析过程
         }
 
         /**

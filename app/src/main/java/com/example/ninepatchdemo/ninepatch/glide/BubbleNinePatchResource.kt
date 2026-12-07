@@ -1,9 +1,10 @@
 package com.example.ninepatchdemo.ninepatch.glide
 
 import com.bumptech.glide.load.engine.Resource
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * 将 Bitmap 内存估算值交给 Glide，用于计算内存缓存占用。
+ * 管理 Drawable 对应的最终 Bitmap，并在 Glide 释放资源时主动回收。
  */
 internal class BubbleNinePatchResource(
     /**
@@ -11,6 +12,11 @@ internal class BubbleNinePatchResource(
      */
     private val data: BubbleNinePatchData
 ) : Resource<BubbleNinePatchData> {
+
+    /**
+     * 防止资源释放回调重复执行时再次回收 Bitmap。
+     */
+    private val recycled = AtomicBoolean(false)
 
     /**
      * 告诉 Glide 当前资源的类型。
@@ -27,16 +33,17 @@ internal class BubbleNinePatchResource(
     }
 
     /**
-     * 按估算字节数计入 Glide 内存缓存。
+     * 按最终 Bitmap 实际分配的字节数计入 Glide 内存缓存。
      */
     override fun getSize(): Int {
-        return data.bitmapSizeBytes
+        return data.bitmap.allocationByteCount
     }
 
     /**
-     * 缓存淘汰后不主动 recycle，避免视图渲染线程仍引用 Bitmap 时发生异常。
+     * Glide 释放资源时主动回收 Bitmap；调用方不得在清除请求后继续使用 Drawable。
      */
     override fun recycle() {
-        Unit // Bitmap 不再被引用时由系统回收，避免手动回收或放入池后被提前复用
+        if (recycled.compareAndSet(false, true) && !data.bitmap.isRecycled)
+            data.bitmap.recycle() // 不加入 BitmapPool，直接释放该资源持有的像素数据
     }
 }
