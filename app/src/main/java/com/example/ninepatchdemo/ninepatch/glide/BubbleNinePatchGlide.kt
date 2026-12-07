@@ -31,6 +31,9 @@ import java.io.InputStream
  * 不要在消息对象中保存返回的 Drawable；请求清除后其 Bitmap 由 Glide 的资源生命周期管理。
  * View 的 Glide 请求标记由本工具占用；不要在同一 View 上同时用其他 Glide 请求加载图片。
  * clear(view) 会清除该 View 当前的 Glide 请求，应使用专门展示气泡背景的 View。
+ *
+ * Glide 根据View和数据id单独缓存NinePatchDrawable。
+ *
  */
 object BubbleNinePatchGlide {
 
